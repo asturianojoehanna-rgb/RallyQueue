@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#126e5c">
+  <title>RallyQueue Online</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="logo">R<span>Q</span></span><span><b>RallyQueue</b><small>BADMINTON CLUB</small></span></a>
+    <div class="top-right"><span id="connection" class="connection offline">● Connecting</span><button class="tab active" data-tab="player">Player</button><button class="tab" data-tab="admin">Admin</button></div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div><p class="kicker">FOUR COURTS · ONE LIVE QUEUE</p><h1>Keep the <em>rally</em> going.</h1><p class="sub">Join the line, see who's playing, and know when it's your turn.</p></div>
+      <div class="hero-shuttle">🏸</div>
+    </section>
+
+    <section id="setupNotice" class="notice hidden">
+      <b>One-time setup needed</b>
+      <p>Add your Supabase Project URL and anon key in <code>config.js</code>, then run the database script included in this project. The app cannot share live data until connected.</p>
+    </section>
+
+    <section id="playerPanel" class="panel">
+      <div class="panel-head"><div><p class="kicker">PLAYER PORTAL</p><h2>Join the queue</h2></div><span class="live-tag"><i></i> LIVE SESSION</span></div>
+      <div class="room-row">
+        <div class="field grow"><label for="roomCode">ROOM CODE</label><input id="roomCode" maxlength="12" placeholder="Enter room code" autocomplete="off"></div>
+        <button id="loadRoom" class="btn secondary align-end">Find session</button>
+      </div>
+      <div id="sessionInfo" class="session-info hidden"><span><b id="sessionName">Badminton session</b><small id="sessionMeta">4 courts</small></span><span class="room-chip">ROOM <b id="roomLabel">—</b></span></div>
+      <div class="join-grid">
+        <div class="join-card">
+          <h3>Register your entry</h3>
+          <div class="field"><label for="playerOne">PLAYER NAME</label><input id="playerOne" maxlength="40" placeholder="Enter your name"></div>
+          <div class="field"><label for="playerRank">PLAYER SKILL RANK</label><select id="playerRank"><option value="Beginner">Beginner</option><option value="Lower Intermediate">Lower Intermediate</option><option value="Upper Intermediate">Upper Intermediate</option><option value="Advanced">Advanced</option></select></div>
+          <button id="joinQueue" class="btn primary full">Register player <span>→</span></button>
+          <p class="tiny">Register individually. The app automatically selects four players and randomly pairs them for doubles.</p>
+        </div>
+        <div class="join-card queue-preview">
+          <div class="mini-head"><h3>Your queue status</h3><span class="pill" id="queueCount">0 waiting</span></div>
+          <div id="playerQueue" class="queue-list"><div class="empty">Enter a room code to see the live queue.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="courtsPanel" class="panel">
+      <div class="panel-head"><div><p class="kicker">ON THE COURTS</p><h2>Live court status</h2></div><span class="muted" id="courtSummary">4 courts</span></div>
+      <div id="publicCourts" class="courts"><div class="empty">Load a room to view courts.</div></div>
+    </section>
+
+    <section id="adminPanel" class="panel hidden">
+      <div class="panel-head"><div><p class="kicker">COURT CONTROL</p><h2>Admin dashboard</h2></div><span class="admin-badge">ADMIN</span></div>
+      <div id="adminLogin">
+        <p class="muted">Sign in with the admin account created in your Supabase project.</p>
+        <div class="login-grid"><div class="field"><label for="adminEmail">EMAIL</label><input id="adminEmail" type="email" placeholder="admin@example.com"></div><div class="field"><label for="adminPassword">PASSWORD</label><input id="adminPassword" type="password" placeholder="Password"></div></div>
+        <button id="adminSignIn" class="btn primary">Sign in as admin</button><p id="adminMessage" class="form-message"></p>
+      </div>
+      <div id="adminDashboard" class="hidden">
+        <div class="create-room-section">
+    <h3>Create New Room</h3>
+
+    <input
+        type="text"
+        id="newSessionName"
+        placeholder="Enter session name"
+    >
+
+    <button id="createRoom">
+        + Create Room
+    </button>
+</div>
+        <div class="admin-toolbar"><div><b id="adminSessionName">Session</b><small id="adminRoomCode">Room —</small></div><div class="toolbar-actions"><button id="showQr" class="btn secondary">Show QR</button><button id="signOut" class="btn light">Sign out</button></div></div>
+        <div id="qrArea" class="qr-area hidden"><div id="qrcode"></div><div><b>Scan to join this queue</b><p id="qrUrl" class="muted"></p><button id="copyLink" class="btn secondary">Copy player link</button></div></div>
+        <div class="admin-stats"><div><small>WAITING</small><b id="adminWaiting">0</b></div><div><small>PLAYING</small><b id="adminPlaying">0</b></div><div><small>COMPLETED</small><b id="adminCompleted">0</b></div></div>
+        <div class="admin-section-title"><h3>Manage four courts</h3><span class="muted">Automatically select and pair the next four players</span></div>
+        <div id="adminCourts" class="courts admin-courts"></div>
+        <div class="admin-section-title"><h3>Waiting queue</h3><span class="muted">Individual queue · players rotate after each match</span></div>
+        <div id="adminQueue" class="admin-queue"></div>
+        <div class="admin-section-title"><h3>Session results · Admin only</h3><small class="muted" id="adminLeaderboardMeta">0 matches played · 0 players</small></div>
+        <div class="leaderboard-wrap"><table class="leaderboard"><thead><tr><th>RANK</th><th>PLAYER</th><th>W–L</th><th>WIN %</th><th>NET PTS</th></tr></thead><tbody id="adminLeaderboardBody"><tr><td colspan="5" class="empty">Sign in and load a room to view results.</td></tr></tbody></table></div>
+        <div class="admin-section-title"><h3>Recent match history</h3></div>
+        <div id="adminHistory" class="history-list"></div>
+      </div>
+    </section>
+    <footer>🏸 RallyQueue Online <span>Fair turns. Better games.</span></footer>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
